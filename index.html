@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microtúnel Rábano</title>
+
+    <link rel="manifest" href="manifest.json">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #020b0f;
+            color: white;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 430px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #06351f, #031015 25%, #020b0f);
+            padding-bottom: 90px;
+        }
+
+        .header {
+            padding: 22px 20px 28px;
+            background: linear-gradient(135deg, #06351f, #02110d);
+            border-bottom-left-radius: 26px;
+            border-bottom-right-radius: 26px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 28px;
+        }
+
+        .title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu {
+            font-size: 34px;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .online {
+            font-size: 14px;
+            color: #d7fbe3;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            background: #47e26f;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .status-card {
+            margin: 18px;
+            padding: 18px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(25, 91, 52, .85), rgba(3, 33, 28, .95));
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+        }
+
+        .greenhouse {
+            width: 135px;
+            height: 100px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .12);
+            display: grid;
+            place-items: center;
+            font-size: 58px;
+        }
+
+        .status-info h3 {
+            color: #4fff80;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .status-info h2 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        .status-info p {
+            color: #d6e5df;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        section {
+            padding: 0 18px;
+            margin-top: 24px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, .055);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 16px;
+            padding: 18px 14px;
+            min-height: 132px;
+        }
+
+        .card.full {
+            grid-column: 1 / 3;
+            min-height: 110px;
+        }
+
+        .icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 26px;
+            margin-bottom: 10px;
+        }
+
+        .green {
+            background: rgba(58, 221, 102, .25);
+            color: #58e977;
+        }
+
+        .blue {
+            background: rgba(42, 171, 238, .25);
+            color: #42b9ff;
+        }
+
+        .yellow {
+            background: rgba(255, 208, 0, .23);
+            color: #ffd000;
+        }
+
+        .purple {
+            background: rgba(167, 96, 255, .24);
+            color: #a766ff;
+        }
+
+        .label {
+            color: #e9f2ee;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .value {
+            font-size: 27px;
+            font-weight: 900;
+        }
+
+        .green-text {
+            color: #4ee878;
+        }
+
+        .blue-text {
+            color: #3db8ff;
+        }
+
+        .yellow-text {
+            color: #ffd500;
+        }
+
+        .purple-text {
+            color: #a76cff;
+        }
+
+        .normal {
+            margin-top: 8px;
+            color: #d4e5de;
+            font-size: 13px;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, .055);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 18px;
+            padding: 14px;
+        }
+
+        .install-btn {
+            width: calc(100% - 36px);
+            margin: 20px 18px 0;
+            padding: 15px;
+            border: none;
+            border-radius: 16px;
+            background: #43df6f;
+            color: #02200d;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 430px;
+            height: 74px;
+            background: rgba(3, 17, 22, .96);
+            border-top: 1px solid rgba(255, 255, 255, .1);
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .nav a {
+            color: #b6c4c8;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 12px;
+        }
+
+        .nav a.active {
+            color: #4ee878;
+            background: rgba(43, 158, 76, .18);
+            border-radius: 16px;
+            margin: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app">
+
+        <header class="header">
+            <div class="topbar">
+                <span id="horaTop">--:--</span>
+                <span>📶 🔋100</span>
+            </div>
+
+            <div class="title-row">
+                <span class="menu">☰</span>
+                <h1 class="title">🌿 Microtúnel Rábano</h1>
+                <span class="online"><span class="dot"></span>En línea</span>
+            </div>
+        </header>
+
+        <div class="status-card">
+            <div class="greenhouse">🌱</div>
+            <div class="status-info">
+                <h3>Estado del sistema</h3>
+                <h2>✅ Conectado</h2>
+                <p>Última actualización:<br><span id="ultimaActualizacion">--/--/---- --:--:--</span></p>
+            </div>
+        </div>
+
+        <section>
+            <h2 class="section-title">♻️ Datos en tiempo real</h2>
+
+            <div class="grid">
+                <div class="card">
+                    <div class="icon green">🌡️</div>
+                    <p class="label">Temperatura</p>
+                    <p class="value green-text"><span id="temp">--</span> °C</p>
+                    <p class="normal"><span class="dot"></span>Normal</p>
+                </div>
+
+                <div class="card">
+                    <div class="icon blue">💧</div>
+                    <p class="label">Humedad</p>
+                    <p class="value blue-text"><span id="hum">--</span> %</p>
+                    <p class="normal"><span class="dot"></span>Normal</p>
+                </div>
+
+                <div class="card">
+                    <div class="icon yellow">☀️</div>
+                    <p class="label">Iluminación</p>
+                    <p class="value yellow-text"><span id="luz">--</span> lx</p>
+                    <p class="normal"><span class="dot"></span>Baja</p>
+                </div>
+
+                <div class="card">
+                    <div class="icon purple">🕒</div>
+                    <p class="label">Hora</p>
+                    <p class="value purple-text"><span id="hora">--:--:--</span></p>
+                    <p class="normal"><span class="dot"></span>Tiempo real</p>
+                </div>
+
+                <div class="card full">
+                    <div class="icon green">📅</div>
+                    <p class="label">Fecha</p>
+                    <p class="value green-text"><span id="fecha">--/--/----</span></p>
+                    <p class="normal"><span class="dot"></span>Actual</p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="section-title">🌱 Humedad de Tierra</h2>
+
+            <div class="grid">
+                <div class="card">
+                    <p class="label">Sensor 1</p>
+                    <p class="value green-text"><span id="sensor1">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Sensor 2</p>
+                    <p class="value green-text"><span id="sensor2">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Sensor 3</p>
+                    <p class="value green-text"><span id="sensor3">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Sensor 4</p>
+                    <p class="value green-text"><span id="sensor4">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Sensor 5</p>
+                    <p class="value green-text"><span id="sensor5">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Sensor 6</p>
+                    <p class="value green-text"><span id="sensor6">--</span></p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="section-title">🚰 Estado de Bombas</h2>
+
+            <div class="grid">
+                <div class="card">
+                    <p class="label">Bomba 1</p>
+                    <p class="value blue-text"><span id="bomba1">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Bomba 2</p>
+                    <p class="value blue-text"><span id="bomba2">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Bomba 3</p>
+                    <p class="value blue-text"><span id="bomba3">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Bomba 4</p>
+                    <p class="value blue-text"><span id="bomba4">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Bomba 5</p>
+                    <p class="value blue-text"><span id="bomba5">--</span></p>
+                </div>
+
+                <div class="card">
+                    <p class="label">Bomba 6</p>
+                    <p class="value blue-text"><span id="bomba6">--</span></p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="section-title">📈 Historial de datos</h2>
+            <div class="chart-card">
+                <canvas id="grafica"></canvas>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="section-title">🔌 Información del dispositivo</h2>
+            <div class="card full">
+                <p class="label">Dispositivo</p>
+                <p class="value green-text">ESP32</p>
+            </div>
+        </section>
+
+        <button id="btnInstalar" class="install-btn">Instalar aplicación</button>
+
+        <nav class="nav">
+            <a href="#" class="active">🏠<span>Inicio</span></a>
+            <a href="#">📈<span>Gráficas</span></a>
+            <a href="#">📋<span>Datos</span></a>
+            <a href="#">🔔<span>Alertas</span></a>
+            <a href="#">⚙️<span>Ajustes</span></a>
+        </nav>
+
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCYXW2UKjcuP_L-8vVSRWX1scXbZ7P27Ho",
+            authDomain: "microtuel.firebaseapp.com",
+            databaseURL: "https://microtuel-default-rtdb.firebaseio.com",
+            projectId: "microtuel",
+            storageBucket: "microtuel.firebasestorage.app",
+            messagingSenderId: "1019742643000",
+            appId: "1:1019742643000:web:15fbf0dfc48b93afbbd7cd",
+            measurementId: "G-WHXGXEJ8Y9"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const datosGrafica = [];
+        const etiquetas = [];
+
+        const ctx = document.getElementById("grafica").getContext("2d");
+
+        const grafica = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: etiquetas,
+                datasets: [{
+                    label: "Temperatura °C",
+                    data: datosGrafica,
+                    borderColor: "#4ee878",
+                    backgroundColor: "rgba(78, 232, 120, .18)",
+                    fill: true,
+                    tension: .35
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "white"
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: "white"
+                        },
+                        grid: {
+                            color: "rgba(255,255,255,.08)"
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            color: "white"
+                        },
+                        grid: {
+                            color: "rgba(255,255,255,.08)"
+                        }
+                    }
+                }
+            }
+        });
+
+        db.ref("Microtunel").on("value", (snapshot) => {
+            const data = snapshot.val();
+
+            if (!data) return;
+
+            const temp = Number(data.Temperatura || 0).toFixed(1);
+            const hum = Number(data.Humedad || 0).toFixed(1);
+            const luz = Number(data.Luz || 0).toFixed(2);
+            const hora = data.Hora || "--:--:--";
+            const fecha = data.Fecha || "--/--/----";
+
+            document.getElementById("temp").textContent = temp;
+            document.getElementById("hum").textContent = hum;
+            document.getElementById("luz").textContent = luz;
+            document.getElementById("hora").textContent = hora;
+            document.getElementById("fecha").textContent = fecha;
+            document.getElementById("horaTop").textContent = hora.substring(0, 5);
+            document.getElementById("ultimaActualizacion").textContent = fecha + " " + hora;
+
+            if (data.SensoresTierra) {
+                document.getElementById("sensor1").textContent = data.SensoresTierra.Sensor1 ?? "--";
+                document.getElementById("sensor2").textContent = data.SensoresTierra.Sensor2 ?? "--";
+                document.getElementById("sensor3").textContent = data.SensoresTierra.Sensor3 ?? "--";
+                document.getElementById("sensor4").textContent = data.SensoresTierra.Sensor4 ?? "--";
+                document.getElementById("sensor5").textContent = data.SensoresTierra.Sensor5 ?? "--";
+                document.getElementById("sensor6").textContent = data.SensoresTierra.Sensor6 ?? "--";
+            }
+
+            if (data.Bombas) {
+                mostrarBomba("bomba1", data.Bombas.Bomba1);
+                mostrarBomba("bomba2", data.Bombas.Bomba2);
+                mostrarBomba("bomba3", data.Bombas.Bomba3);
+                mostrarBomba("bomba4", data.Bombas.Bomba4);
+                mostrarBomba("bomba5", data.Bombas.Bomba5);
+                mostrarBomba("bomba6", data.Bombas.Bomba6);
+            }
+
+            etiquetas.push(hora.substring(0, 5));
+            datosGrafica.push(temp);
+
+            if (etiquetas.length > 10) {
+                etiquetas.shift();
+                datosGrafica.shift();
+            }
+
+            grafica.update();
+        });
+
+        function mostrarBomba(id, estado) {
+            const elemento = document.getElementById(id);
+
+            if (estado === true) {
+                elemento.textContent = "Encendida";
+                elemento.style.color = "#4ee878";
+            } else {
+                elemento.textContent = "Apagada";
+                elemento.style.color = "#ff5c5c";
+            }
+        }
+
+        let eventoInstalacion;
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            eventoInstalacion = e;
+            document.getElementById("btnInstalar").style.display = "block";
+        });
+
+        document.getElementById("btnInstalar").addEventListener("click", async () => {
+            if (eventoInstalacion) {
+                eventoInstalacion.prompt();
+                await eventoInstalacion.userChoice;
+                eventoInstalacion = null;
+            } else {
+                alert('En Android abre el menú de Chrome y selecciona "Agregar a pantalla principal".');
+            }
+        });
+
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("sw.js");
+        }
+    </script>
+
+</body>
+
+</html>
